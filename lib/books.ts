@@ -21,7 +21,7 @@ export async function getBooks(): Promise<Book[]> {
   if (!url) throw new Error("SHEET_CSV_URL belum diisi");
 
   const res = await fetch(url);
-  if (!res.ok) throw new Error(`Gagal mengambil sheet: ${res.status}`);
+  if (!res.ok) throw new Error(`Gagal mengambil sheets: ${res.status}`);
 
   const csv = await res.text();
   const { data } = Papa.parse<Record<string, string>>(csv, {
