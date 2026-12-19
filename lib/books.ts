@@ -1,3 +1,4 @@
+import { cacheLife } from "next/cache";
 import Papa from "papaparse";
 
 export type Book = {
@@ -12,12 +13,14 @@ const toNumber = (v: unknown) => {
   const digits = String(v ?? "").replace(/[^\d]/g, "");
   return digits ? Number(digits) : 0;
 };
-
 export async function getBooks(): Promise<Book[]> {
+  "use cache";
+  cacheLife("minutes");
+
   const url = process.env.SHEET_CSV_URL;
   if (!url) throw new Error("SHEET_CSV_URL belum diisi");
 
-  const res = await fetch(url, { next: { revalidate: 60 } });
+  const res = await fetch(url);
   if (!res.ok) throw new Error(`Gagal mengambil sheet: ${res.status}`);
 
   const csv = await res.text();
@@ -33,7 +36,10 @@ export async function getBooks(): Promise<Book[]> {
       nama: r["nama"].trim(),
       harga: toNumber(r["harga"]),
       stok: toNumber(r["stok"]),
-      available: String(r["available"] ?? "").trim().toUpperCase() === "TRUE",
+      available:
+        String(r["available"] ?? "")
+          .trim()
+          .toUpperCase() === "TRUE",
       image: String(r["link buku"] ?? "").trim(),
     }));
 }

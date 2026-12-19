@@ -1,8 +1,6 @@
 import { NextResponse } from "next/server";
 import { getBooks } from "@/lib/books";
 
-export const revalidate = 60;
-
 export async function GET() {
   try {
     const books = await getBooks();
