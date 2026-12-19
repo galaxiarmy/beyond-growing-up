@@ -26,7 +26,7 @@ export default function Header() {
             height={48}
             className="rounded-full border border-neutral-200 bg-white object-cover"
           />
-          <span className="font-serif text-xl font-semibold tracking-wide text-[#7a2e35] sm:text-2xl">
+          <span className="whitespace-nowrap font-serif text-base font-semibold tracking-wide text-[#7a2e35] sm:text-xl md:text-2xl">
             Beyond Growing Up
           </span>
         </Link>
@@ -67,7 +67,11 @@ export default function Header() {
 
       <nav className="flex gap-6 overflow-x-auto border-t border-neutral-100 px-4 py-2 md:hidden">
         {nav.map((n) => (
-          <Link key={n.href} href={n.href} className="shrink-0 text-sm text-neutral-700">
+          <Link
+            key={n.href}
+            href={n.href}
+            className="shrink-0 text-sm text-neutral-700"
+          >
             {n.label}
           </Link>
         ))}

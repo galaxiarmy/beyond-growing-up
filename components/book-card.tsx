@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import { ExternalLink } from "lucide-react";
 import {
@@ -66,6 +66,40 @@ export default function BookCard({ book }: { book: Book }) {
   const [open, setOpen] = useState(false);
   const waText = encodeURIComponent(`Halo, saya mau order: ${book.title}`);
   const waHref = `https://wa.me/${WA}?text=${waText}`;
+
+  function openModal() {
+    window.history.pushState(
+      { ...window.history.state, bookModal: book.id },
+      "",
+    );
+    setOpen(true);
+  }
+
+  function handleOpenChange(next: boolean) {
+    if (next) {
+      openModal();
+      return;
+    }
+    if (window.history.state?.bookModal === book.id) {
+      window.history.back();
+    } else {
+      setOpen(false);
+    }
+  }
+
+  useEffect(() => {
+    if (!open) return;
+    const onPop = () => setOpen(false);
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPop = () => setOpen(false);
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [open]);
 
   return (
     <>
@@ -153,7 +187,7 @@ export default function BookCard({ book }: { book: Book }) {
         </div>
       </article>
 
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent className="max-h-[90vh] overflow-y-auto rounded-[12px] bg-white sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle className="font-serif text-xl">
