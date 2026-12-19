@@ -1,24 +1,56 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { Suspense } from "react";
 import { getBooks } from "@/lib/books";
-import { BookCard } from "@/components/book-card";
+import BookGrid from "@/components/book-grid";
+import CatalogToolbar from "@/components/catalog-toolbar";
+import { Metadata } from "next";
 
-export default async function Home() {
-  const books = await getBooks();
+const PAGE_SIZE = 12;
+
+type SP = Promise<{ q?: string; status?: string }>;
+
+export const metadata: Metadata = {
+  title: 'Beyond Growing Up',
+  description: 'Beyond Growing Up',
+  icons: {
+    icon: '/favicon.ico',
+  },
+};
+
+
+async function BookList({ searchParams }: { searchParams: SP }) {
+  const sp = await searchParams;
+  const q = (sp.q ?? "").trim();
+  const status = sp.status ?? "";
+
+  const { items, total } = await getBooks({
+    page: 1,
+    q,
+    status,
+    limit: PAGE_SIZE,
+  });
 
   return (
-    <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-12">
-      <h1 className="mb-6 text-2xl font-bold sm:text-3xl lg:text-4xl">
-        Beyond Growing Up
-      </h1>
+    <BookGrid
+      key={`${q}|${status}`}
+      initialItems={items as any}
+      total={total}
+      q={q}
+      status={status}
+      pageSize={PAGE_SIZE}
+    />
+  );
+}
 
-      {books.length === 0 ? (
-        <p className="text-muted-foreground">Belum ada buku.</p>
-      ) : (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 lg:gap-6 xl:grid-cols-5">
-          {books.map((b) => (
-            <BookCard key={b.nama} book={b} />
-          ))}
-        </div>
-      )}
+export default function Home({ searchParams }: { searchParams: SP }) {
+  return (
+    <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-12">
+      <Suspense fallback={null}>
+        <CatalogToolbar />
+      </Suspense>
+      <Suspense fallback={<p>Memuat buku...</p>}>
+        <BookList searchParams={searchParams} />
+      </Suspense>
     </main>
   );
 }

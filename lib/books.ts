@@ -1,47 +1,56 @@
+import "server-only";
 import { cacheLife } from "next/cache";
-import Papa from "papaparse";
+import { supabase } from "@/lib/supabase";
 
 export type Book = {
-  nama: string;
-  harga: number;
-  stok: number;
-  available: boolean;
-  image: string;
+  id: string;
+  title: string;
+  image_path: string | null;
+  format: string | null;
+  language: string | null;
+  price: number | null;
+  stock: number | null;
+  status: string | null;
+  description: string | null;
+  tags: string | null;
+  review_url: string | null;
 };
 
-const toNumber = (v: unknown) => {
-  const digits = String(v ?? "").replace(/[^\d]/g, "");
-  return digits ? Number(digits) : 0;
-};
-export async function getBooks(): Promise<Book[]> {
+export const PAGE_SIZE = 12;
+
+type Params = { page: number; q: string; status: string; limit?: number };
+
+export async function getBooks({ page, q, status, limit = PAGE_SIZE }: Params) {
   "use cache";
   cacheLife("minutes");
 
-  const url = process.env.SHEET_CSV_URL;
-  if (!url) throw new Error("SHEET_CSV_URL belum diisi");
+  const from = (page - 1) * limit;
+  const to = from + limit - 1;
 
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`Gagal mengambil sheets: ${res.status}`);
+  let query = supabase
+    .from("books")
+    .select(
+      "id, title, image_path, format, language, price, stock, status, description, tags, review_url",
+      { count: "exact" },
+    )
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .range(from, to);
 
-  const csv = await res.text();
-  const { data } = Papa.parse<Record<string, string>>(csv, {
-    header: true,
-    skipEmptyLines: true,
-    transformHeader: (h) => h.trim().toLowerCase(),
-  });
+  if (q) query = query.ilike("title", `%${q}%`);
+  if (status === "ready" || status === "preorder") {
+    query = query.eq("status", status);
+  }
 
-  return data
-    .filter((r) => r["nama"])
-    .map((r) => ({
-      nama: r["nama"].trim(),
-      harga: toNumber(r["harga"]),
-      stok: toNumber(r["stok"]),
-      available:
-        String(r["available"] ?? "")
-          .trim()
-          .toUpperCase() === "TRUE",
-      image: String(r["link buku"] ?? "").trim(),
-    }));
+  const { data, count, error } = await query;
+  if (error) throw new Error("Gagal memuat buku");
+
+  const total = count ?? 0;
+  return {
+    items: (data ?? []) as Book[],
+    total,
+    totalPages: Math.max(1, Math.ceil(total / limit)),
+  };
 }
 
 export const rupiah = (n: number) =>
@@ -52,6 +61,7 @@ export const rupiah = (n: number) =>
   }).format(n);
 
 export function waLink(b: Book) {
-  const text = `Halo, saya mau pesan buku "${b.nama}" seharga ${rupiah(b.harga)}.`;
+  const kind = b.status === "preorder" ? "pre order" : "pesan";
+  const text = `Halo, saya mau ${kind} buku "${b.title}" seharga ${rupiah(b.price ?? 0)}.`;
   return `https://wa.me/${process.env.NEXT_PUBLIC_WA_NUMBER}?text=${encodeURIComponent(text)}`;
 }
